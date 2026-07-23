@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: spectralis-landing
+    runtime: static
+    # No build step — the site is served directly from the repo root.
+    buildCommand: ""
+    staticPublishPath: .
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: SAMEORIGIN
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
