@@ -32,9 +32,14 @@ document.getElementById("year").textContent = new Date().getFullYear();
     { amp: 0.14, freq: 3.7, speed: 1.3, color: "rgba(167, 139, 250, 0.35)" },
   ];
 
+  // Pointer disturbance: the wave ripples where the cursor hovers.
+  const pointer = { x: 0, active: 0 }; // active in [0,1], eases in/out.
+
   function drawFrame(t) {
     ctx.clearRect(0, 0, width, height);
     const mid = height / 2;
+    // Width of the disturbance falloff, as a fraction of the canvas width.
+    const spread = width * 0.12;
 
     for (const layer of layers) {
       ctx.beginPath();
@@ -42,12 +47,22 @@ document.getElementById("year").textContent = new Date().getFullYear();
         const p = x / width;
         // Envelope tapers the amplitude toward the edges.
         const envelope = Math.sin(p * Math.PI);
-        const y =
+        let y =
           mid +
           Math.sin(p * Math.PI * 2 * layer.freq + t * layer.speed) *
             layer.amp *
             height *
             envelope;
+
+        // Add a localized ripple around the pointer that fades with distance.
+        if (pointer.active > 0.001) {
+          const d = (x - pointer.x) / spread;
+          const bell = Math.exp(-d * d);
+          // A fast oscillation gives it a "disturbed" shimmer.
+          const ripple = Math.sin(d * 6 - t * 8) * bell;
+          y += ripple * layer.amp * height * 0.9 * pointer.active * envelope;
+        }
+
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
@@ -59,9 +74,13 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
   let rafId = null;
   let running = false;
+  let hovering = false;
 
   function loop() {
     const t = performance.now() / 1000;
+    // Ease the disturbance in while hovering, out when the pointer leaves.
+    const target = hovering ? 1 : 0;
+    pointer.active += (target - pointer.active) * 0.08;
     drawFrame(t);
     rafId = requestAnimationFrame(loop);
   }
@@ -78,6 +97,18 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
   window.addEventListener("resize", resize);
   resize();
+
+  // Track the pointer over the canvas to drive the disturbance effect.
+  if (!reduceMotion) {
+    canvas.addEventListener("pointermove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      hovering = true;
+    });
+    canvas.addEventListener("pointerleave", () => {
+      hovering = false;
+    });
+  }
 
   if (reduceMotion) {
     // Draw a single static frame instead of animating.

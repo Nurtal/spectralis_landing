@@ -120,7 +120,8 @@ a { color: inherit; text-decoration: none; }
   width: 100%;
   height: 42%;
   opacity: 0.55;
-  pointer-events: none;
+  /* Receives pointer events so the waveform reacts to the cursor. */
+  pointer-events: auto;
 }
 .hero-inner {
   position: relative;
